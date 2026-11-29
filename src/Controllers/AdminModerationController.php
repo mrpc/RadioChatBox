@@ -73,8 +73,18 @@ final class AdminModerationController
                 ]);
             }
 
-            // DELETE — unban an IP.
+            // DELETE — unban an IP. The framework only decodes a JSON body into
+            // $_POST for POST; for DELETE it runs parse_str on the raw body (which
+            // garbles JSON) and leaves $_POST empty, so fall back to decoding the
+            // raw body ourselves — same pattern as AdminUsersController::delete().
             $input     = $_POST;
+            if (empty($input)) {
+                $raw     = file_get_contents('php://input');
+                $decoded = ($raw !== false && $raw !== '') ? json_decode($raw, true) : null;
+                if (is_array($decoded)) {
+                    $input = $decoded;
+                }
+            }
             $ipAddress = $input['ip_address'] ?? '';
 
             if (empty($ipAddress)) {
@@ -142,8 +152,17 @@ final class AdminModerationController
                 ]);
             }
 
-            // DELETE — unban a nickname.
+            // DELETE — unban a nickname. See the ban-ip DELETE branch above: the
+            // framework garbles a JSON DELETE body via parse_str and leaves $_POST
+            // empty, so fall back to decoding the raw body ourselves.
             $input    = $_POST;
+            if (empty($input)) {
+                $raw     = file_get_contents('php://input');
+                $decoded = ($raw !== false && $raw !== '') ? json_decode($raw, true) : null;
+                if (is_array($decoded)) {
+                    $input = $decoded;
+                }
+            }
             $nickname = $input['nickname'] ?? '';
 
             if (empty($nickname)) {
